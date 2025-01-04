@@ -16,9 +16,8 @@ Day *schedule;
 
 int main(int argc, char *argv[]) {
   if (argc == 1) {
-    uid_t uid;
     int op;
-    uid = getuid();
+    uid_t uid = getuid();
     pw = getpwuid(uid);
     char *display;
 

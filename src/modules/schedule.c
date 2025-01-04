@@ -1,30 +1,56 @@
 #include "../../include/modules.h"
 #include <ctype.h>
+#include <pwd.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <time.h>
+#include <unistd.h>
 
 void serializeSchedule(const char *filename);
 Day *deserializeSchedule(const char *filename, size_t *size);
 
 void initSchedule();
-void printSchedule();
-void printScheduleSys();
+char *generateScheduleString(struct passwd *pw);
 void addSubject();
 void removeSubject();
 
-void scheduleMain() {
+int scheduleMain() {
   size_t size;
+  int op;
+  char *display;
+  uid_t uid = getuid();
+  pw = getpwuid(uid);
   if (!(schedule =
             deserializeSchedule("~/.config/ToDoTerm/schedule.dat", &size))) {
     initSchedule();
   }
 
-  // addSubject();
-  //  removeSubject();
   serializeSchedule("~/.config/ToDoTerm/schedule.dat");
-  printScheduleSys();
+  do {
+    display = generateScheduleString(pw);
+    updateDisplay(display);
+    op = getchar();
+    while (getchar() != '\n')
+      ;
+    switch (toupper(op)) {
+    case 'A':
+      addSubject();
+      break;
+    case 'R':
+      removeSubject();
+      break;
+    case 'E':
+      printf(CLEAR_LINE);
+      printf("Exiting...\n");
+      serializeSchedule("~/.config/ToDoTerm/schedule.dat");
+      return 0;
+    default:
+      strcpy(msg, "Invalid option. Please try again.");
+      updateDisplay(display);
+    }
+  } while (op != 'E');
+  return 0;
 }
 
 void initSchedule() {
@@ -38,16 +64,31 @@ void initSchedule() {
   }
 }
 
-void printSchedule() {
+char *generateScheduleString(struct passwd *pw) {
+  char *result = NULL;
+  size_t size = 0;
+  FILE *memstream = open_memstream(&result, &size);
+
   time_t t = time(NULL);
   struct tm tm = *localtime(&t);
   int d = tm.tm_wday;
   int end = NUM_DAYS;
 
+  fprintf(
+      memstream,
+      "┌───────────────────────────────────────────────────────────────┐ \n");
+  fprintf(
+      memstream,
+      "│                 Schedule in your Terminal!                    │ \n");
+  fprintf(
+      memstream,
+      "└───────────────────────────────────────────────────────────────┘ \n");
+  fprintf(memstream, "\n\tHey, ");
+  fprintf(memstream, "%s%s!%s\n\n", PURPLE, pw->pw_name, RESET);
   for (int i = d; i < end; i++) {
-    printf("%s\n", schedule[i].dayName);
+    fprintf(memstream, "\t  %s\n", schedule[i].dayName);
     for (int j = 0; j < schedule[i].nSubjects; j++) {
-      printf("  - %s\n", schedule[i].subjects[j]);
+      fprintf(memstream, "\t    - %s\n", schedule[i].subjects[j]);
     }
 
     if (i == NUM_DAYS - 1 && d != 0) {
@@ -55,35 +96,29 @@ void printSchedule() {
       end = d;
     }
   }
-}
-
-void printScheduleSys() {
-  printf(
-      "┌───────────────────────────────────────────────────────────────┐ \n");
-  printf(
-      "│                 Schedule in your Terminal!                    │ \n");
-  printf(
-      "└───────────────────────────────────────────────────────────────┘ \n\n");
-  printSchedule();
-  printf("\n┌──────────────────────────────────────────────────────"
-         "──────────────┐ \n");
-  printf(
+  fprintf(memstream, "\n┌──────────────────────────────────────────────────────"
+                     "──────────────┐ \n");
+  fprintf(
+      memstream,
       "│ [ (A)dd Subject ] [ (R)emove Subject ] [ (E)xit ]                  │"
       "\n");
-  printf("└────────────────────────────────────────────────────────"
-         "────────────┘ \n\n>> ");
+  fprintf(memstream, "└────────────────────────────────────────────────────────"
+                     "────────────┘ \n\n>> ");
+  fclose(memstream);
+  return result;
 }
 
 void addSubject() {
   char name[256];
-  printf("Insert the name of the subject\n > ");
+  printf(CLEAR_LINE);
+  printf("Insert the name of the subject\n> ");
   fgets(name, 256, stdin);
   name[strlen(name) - 1] = 0;
 
   char input[256];
   printf("Which days does it take place? (e.g., 1 3 4)\n");
   printf("[0] Sunday [1] Monday [2] Tuesday [3] Wednesday [4] Thursday [5] "
-         "Friday [6] Saturday\n > ");
+         "Friday [6] Saturday\n> ");
   fgets(input, 256, stdin);
   input[strlen(input) - 1] = 0;
 
@@ -91,7 +126,7 @@ void addSubject() {
   int day;
   int n;
   for (int i = 0; i < strlen(input); i++) {
-    if (isdigit(input[i])) {
+    if (isdigit(input[i]) && (input[i] >= 0 && input[i] <= 6)) {
       day = input[i] - '0';
       n = schedule[day].nSubjects;
       schedule[day].subjects[n] =
@@ -99,13 +134,18 @@ void addSubject() {
       strcpy(schedule[day].subjects[n], name);
       schedule[day].nSubjects++;
       nDays++;
+    } else {
+      strcpy(msg, "Number out of range");
+      return;
     }
   }
+  strcpy(msg, "It has been added");
 }
 
 void removeSubject() {
   char name[256];
-  printf("Insert the name of the subject\n > ");
+  printf(CLEAR_LINE);
+  printf("Insert the name of the subject\n> ");
   fgets(name, 256, stdin);
   name[strlen(name) - 1] = 0;
 
@@ -119,4 +159,5 @@ void removeSubject() {
       }
     }
   }
+  strcpy(msg, "It has been removed");
 }
