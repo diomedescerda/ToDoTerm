@@ -13,6 +13,7 @@ char msg[256] = "n";
 struct passwd *pw;
 
 Day *schedule;
+Deadline *deadline;
 
 int main(int argc, char *argv[]) {
   if (argc == 1) {

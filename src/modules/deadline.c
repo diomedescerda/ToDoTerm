@@ -1,9 +1,12 @@
 #include "../../include/modules.h"
 #include <pwd.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include <time.h>
 #include <unistd.h>
+
+int deadlineCount = 0;
 
 void serializeDeadlines(const char *filename);
 Day *deserializeDeadlines(const char *filename, size_t *size);
@@ -54,43 +57,47 @@ char *generateDeadlinesString(struct passwd *pw) {
 }
 
 void addDeadline() {
-  //  char name[256];
+  char name[256];
   char date[7];
-  //  char topic[25];
+  char subject[25];
+  int month, day;
+  time_t now;
+  struct tm *current_date;
+  time(&now);
+  current_date = localtime(&now);
+
   printf(CLEAR_LINE);
 
-  //  printf("Insert the name of the deadline\n> ");
-  //  fgets(name, 256, stdin);
-  //  name[strlen(name) - 1] = 0;
+  printf("Insert the name of the deadline\n> ");
+  fgets(name, 256, stdin);
+  name[strlen(name) - 1] = 0;
 
   printf(
       "Insert the date of the deadline in this format (mm/dd) eg: 08/23\n> ");
   fgets(date, 7, stdin);
   date[strlen(date) - 1] = 0;
 
-  int month, day;
-  if (sscanf(date, "%d/%d", &month, &day) != 2) {
-    printf("Invalid date format\n");
-  }
+  //  if (sscanf(date, "%d/%d", &month, &day) != 2) {
+  //    printf("Invalid date format\n");
+  //  }
+  //
+  //  if (month == current_date->tm_mon + 1 && day == current_date->tm_mday) {
+  //    printf("Deadline is today\n");
+  //  } else if (month > current_date->tm_mon + 1 ||
+  //             (month == current_date->tm_mon + 1 &&
+  //              day > current_date->tm_mday)) {
+  //    printf("Deadline is in the future\n");
+  //  } else {
+  //    printf("Deadline has passed\n");
+  //  }
 
-  time_t now;
-  struct tm *current_date;
-  time(&now);
-  current_date = localtime(&now);
+  printf("Insert the subject of the deadline (optional)\n> ");
+  fgets(subject, 25, stdin);
+  subject[strlen(subject) - 1] = 0;
 
-  if (month == current_date->tm_mon + 1 && day == current_date->tm_mday) {
-    printf("Deadline is today\n");
-  } else if (month > current_date->tm_mon + 1 ||
-             (month == current_date->tm_mon + 1 &&
-              day > current_date->tm_mday)) {
-    printf("Deadline is in the future\n");
-  } else {
-    printf("Deadline has passed\n");
-  }
-
-  //  printf("Insert the topic of the deadline (optional)\n> ");
-  //  fgets(topic, 25, stdin);
-  //  topic[strlen(topic) - 1] = 0;
-
-  printf("--debug-- \n%s\n--dev--\n", date);
+  deadline = malloc(sizeof(Deadline));
+  strcpy(deadline[deadlineCount].name, name);
+  strcpy(deadline[deadlineCount].date, date);
+  strcpy(deadline[deadlineCount].subject, subject);
+  deadlineCount++;
 }

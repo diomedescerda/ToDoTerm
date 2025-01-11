@@ -35,6 +35,7 @@ extern int taskMode;
 
 extern Day *schedule;
 extern Deadline *deadline;
+extern int deadlineCount;
 
 #define RED "\x1b[31m"
 #define YELLOW "\x1b[33m"
