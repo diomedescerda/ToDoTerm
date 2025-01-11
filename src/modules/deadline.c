@@ -22,9 +22,23 @@ int deadlineMain() {
   uid_t uid = getuid();
   pw = getpwuid(uid);
 
+  // size_t size;
+  // tasks = deserializeTasks("~/.config/ToDoTerm/tasks.dat", &size);
+  if (deadline != NULL) {
+    // taskCount = size;
+  } else {
+    deadline = calloc(deadlineCount + 1, sizeof(Deadline));
+    if (deadline == NULL) {
+      fprintf(stderr, "Memory allocation failed\n");
+      return 1;
+    }
+  }
   display = generateDeadlinesString(pw);
   updateDisplay(display);
   addDeadline();
+  addDeadline();
+  addDeadline();
+  removeDeadline();
   return 0;
 }
 
@@ -60,11 +74,11 @@ void addDeadline() {
   char name[256];
   char date[7];
   char subject[25];
-  int month, day;
-  time_t now;
-  struct tm *current_date;
-  time(&now);
-  current_date = localtime(&now);
+  //  int month, day;
+  //  time_t now;
+  //  struct tm *current_date;
+  //  time(&now);
+  //  current_date = localtime(&now);
 
   printf(CLEAR_LINE);
 
@@ -95,9 +109,26 @@ void addDeadline() {
   fgets(subject, 25, stdin);
   subject[strlen(subject) - 1] = 0;
 
-  deadline = malloc(sizeof(Deadline));
+  deadline = realloc(deadline, (deadlineCount + 1) * (sizeof(Deadline)));
   strcpy(deadline[deadlineCount].name, name);
   strcpy(deadline[deadlineCount].date, date);
   strcpy(deadline[deadlineCount].subject, subject);
   deadlineCount++;
+}
+
+void removeDeadline() {
+  char name[256];
+  printf(CLEAR_LINE);
+  printf("Insert the name of the deadline\n> ");
+  fgets(name, 256, stdin);
+  name[strlen(name) - 1] = 0;
+
+  for (int i = 0; i < deadlineCount; i++) {
+    if (strcmp(name, deadline[i].name) == 0) {
+      for (int j = i; j < deadlineCount; j++) {
+        deadline[j] = deadline[j + 1];
+      }
+      deadlineCount--;
+    }
+  }
 }
