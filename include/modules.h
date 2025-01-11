@@ -21,6 +21,12 @@ typedef struct {
   int nSubjects;
 } Day;
 
+typedef struct {
+  char name[256];
+  char date[7];
+  char subject[25];
+} Deadline;
+
 extern Task *tasks;
 extern int taskCount;
 extern char msg[256];
@@ -28,6 +34,7 @@ extern struct passwd *pw;
 extern int taskMode;
 
 extern Day *schedule;
+extern Deadline *deadline;
 
 #define RED "\x1b[31m"
 #define YELLOW "\x1b[33m"

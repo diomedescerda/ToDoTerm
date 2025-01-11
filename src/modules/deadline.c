@@ -1,6 +1,7 @@
 #include "../../include/modules.h"
 #include <pwd.h>
 #include <stdio.h>
+#include <string.h>
 #include <time.h>
 #include <unistd.h>
 
@@ -14,12 +15,13 @@ void removeDeadline();
 
 int deadlineMain() {
   char *display;
-  int op;
+  // int op;
   uid_t uid = getuid();
   pw = getpwuid(uid);
 
   display = generateDeadlinesString(pw);
   updateDisplay(display);
+  addDeadline();
   return 0;
 }
 
@@ -49,4 +51,46 @@ char *generateDeadlinesString(struct passwd *pw) {
                      "────────────┘ \n\n>> ");
   fclose(memstream);
   return result;
+}
+
+void addDeadline() {
+  //  char name[256];
+  char date[7];
+  //  char topic[25];
+  printf(CLEAR_LINE);
+
+  //  printf("Insert the name of the deadline\n> ");
+  //  fgets(name, 256, stdin);
+  //  name[strlen(name) - 1] = 0;
+
+  printf(
+      "Insert the date of the deadline in this format (mm/dd) eg: 08/23\n> ");
+  fgets(date, 7, stdin);
+  date[strlen(date) - 1] = 0;
+
+  int month, day;
+  if (sscanf(date, "%d/%d", &month, &day) != 2) {
+    printf("Invalid date format\n");
+  }
+
+  time_t now;
+  struct tm *current_date;
+  time(&now);
+  current_date = localtime(&now);
+
+  if (month == current_date->tm_mon + 1 && day == current_date->tm_mday) {
+    printf("Deadline is today\n");
+  } else if (month > current_date->tm_mon + 1 ||
+             (month == current_date->tm_mon + 1 &&
+              day > current_date->tm_mday)) {
+    printf("Deadline is in the future\n");
+  } else {
+    printf("Deadline has passed\n");
+  }
+
+  //  printf("Insert the topic of the deadline (optional)\n> ");
+  //  fgets(topic, 25, stdin);
+  //  topic[strlen(topic) - 1] = 0;
+
+  printf("--debug-- \n%s\n--dev--\n", date);
 }
