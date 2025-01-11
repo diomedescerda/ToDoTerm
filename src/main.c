@@ -91,7 +91,7 @@ int main(int argc, char *argv[]) {
     if (strcmp(argv[1], "schedule") == 0) {
       scheduleMain();
     } else if (strcmp(argv[1], "deadline") == 0) {
-      printf("deadline");
+      deadlineMain();
     } else {
       printf("0:%s 1:%s 2:%s\n", argv[0], argv[1], argv[2]);
     }
