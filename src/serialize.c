@@ -5,7 +5,7 @@
 #include <sys/stat.h>
 #include <sys/types.h>
 
-void serializeTasks(const char *filename) {
+void serialize(const char *filename) {
   char filePath[256];
 
   if (filename[0] == '~') {
@@ -40,55 +40,25 @@ void serializeTasks(const char *filename) {
     return;
   }
 
-  for (int i = 0; i < taskCount; ++i) {
-    fprintf(file, "%d|%d|%s|%d|%d|%d\n", tasks[i].index, tasks[i].ogIndex,
-            tasks[i].name, tasks[i].priority, tasks[i].time, tasks[i].isDone);
-  }
-
-  fclose(file);
-}
-
-void serializeSchedule(const char *filename) {
-  char filePath[256];
-
-  if (filename[0] == '~') {
-    const char *homeDir = getenv("HOME");
-    if (homeDir == NULL) {
-      perror("Failed to get home directory");
-      return;
+  if (strcmp(filename, "~/.config/ToDoTerm/tasks.dat") == 0) {
+    for (int i = 0; i < taskCount; ++i) {
+      fprintf(file, "%d|%d|%s|%d|%d|%d\n", tasks[i].index, tasks[i].ogIndex,
+              tasks[i].name, tasks[i].priority, tasks[i].time, tasks[i].isDone);
     }
-    snprintf(filePath, sizeof(filePath), "%s%s", homeDir, filename + 1);
-  } else {
-    strncpy(filePath, filename, sizeof(filePath));
-  }
-
-  char dirPath[256];
-  strncpy(dirPath, filePath, sizeof(dirPath));
-  char *lastSlash = strrchr(dirPath, '/');
-  if (lastSlash != NULL) {
-    *lastSlash = '\0';
-
-    struct stat st = {0};
-    if (stat(dirPath, &st) == -1) {
-      if (mkdir(dirPath, 0700) == -1) {
-        perror("Failed to create directory");
-        return;
+  } else if (strcmp(filename, "~/.config/ToDoTerm/schedule.dat") == 0) {
+    for (int i = 0; i < NUM_DAYS; ++i) {
+      fprintf(file, "%s|%d", schedule[i].dayName, schedule[i].nSubjects);
+      for (int j = 0; j < schedule[i].nSubjects; ++j) {
+        fprintf(file, "|%s", schedule[i].subjects[j]);
       }
+      fprintf(file, "\n");
     }
-  }
 
-  FILE *file = fopen(filePath, "w");
-  if (!file) {
-    perror("Failed to open file for writing");
-    return;
-  }
-
-  for (int i = 0; i < NUM_DAYS; ++i) {
-    fprintf(file, "%s|%d", schedule[i].dayName, schedule[i].nSubjects);
-    for (int j = 0; j < schedule[i].nSubjects; ++j) {
-      fprintf(file, "|%s", schedule[i].subjects[j]);
+  } else if (strcmp(filename, "~/.config/ToDoTerm/deadline.dat") == 0) {
+    for (int i = 0; i < deadlineCount; ++i) {
+      fprintf(file, "%s|%s|%s\n", deadline[i].name, deadline[i].date,
+              deadline[i].subject);
     }
-    fprintf(file, "\n");
   }
 
   fclose(file);

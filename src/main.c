@@ -78,7 +78,7 @@ int main(int argc, char *argv[]) {
         break;
       case 'E':
         printf(CLEAR_LINE);
-        serializeTasks("~/.config/ToDoTerm/tasks.dat");
+        serialize("~/.config/ToDoTerm/tasks.dat");
         printf("Exiting...\n");
         free(tasks);
         return 0;

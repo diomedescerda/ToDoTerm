@@ -7,7 +7,6 @@
 #include <time.h>
 #include <unistd.h>
 
-void serializeSchedule(const char *filename);
 Day *deserializeSchedule(const char *filename, size_t *size);
 
 void initSchedule();
@@ -26,7 +25,7 @@ int scheduleMain() {
     initSchedule();
   }
 
-  serializeSchedule("~/.config/ToDoTerm/schedule.dat");
+  serialize("~/.config/ToDoTerm/schedule.dat");
   do {
     display = generateScheduleString(pw);
     updateDisplay(display);
@@ -43,7 +42,7 @@ int scheduleMain() {
     case 'E':
       printf(CLEAR_LINE);
       printf("Exiting...\n");
-      serializeSchedule("~/.config/ToDoTerm/schedule.dat");
+      serialize("~/.config/ToDoTerm/schedule.dat");
       return 0;
     default:
       strcpy(msg, "Invalid option. Please try again.");

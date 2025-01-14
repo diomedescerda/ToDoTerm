@@ -68,7 +68,7 @@ void updateIndexAsQueue();
 void updateIndexByTime();
 void updateIndexByPriority();
 
-void serializeTasks(const char *filename);
+void serialize(const char *filename);
 Task *deserializeTasks(const char *filename, size_t *size);
 
 int scheduleMain();
