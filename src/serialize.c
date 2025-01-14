@@ -184,3 +184,74 @@ Day *deserializeSchedule(const char *filename, size_t *size) {
   fclose(file);
   return days;
 }
+
+Deadline *deserializeDeadlines(const char *filename, size_t *size) {
+  char filePath[256];
+  if (filename[0] == '~') {
+    const char *homeDir = getenv("HOME");
+    if (homeDir == NULL) {
+      perror("Failed to get home directory");
+      return NULL;
+    }
+    snprintf(filePath, sizeof(filePath), "%s/%s", homeDir, filename + 1);
+  } else {
+    strncpy(filePath, filename, sizeof(filePath));
+    filePath[sizeof(filePath) - 1] = '\0';
+  }
+
+  FILE *file = fopen(filePath, "r");
+  if (!file) {
+    perror("Failed to open file for reading");
+    return NULL;
+  }
+
+  Deadline *deadlines = NULL;
+  *size = 0;
+
+  char line[512];
+
+  while (fgets(line, sizeof(line), file)) {
+    char *newline = strchr(line, '\n');
+    if (newline)
+      *newline = '\0';
+
+    Deadline deadline = {0};
+    char *token = strtok(line, "|");
+    if (token) {
+      strncpy(deadline.name, token, sizeof(deadline.name) - 1);
+    } else {
+      fprintf(stderr, "Malformed line: %s\n", line);
+      continue;
+    }
+
+    token = strtok(NULL, "|");
+    if (token) {
+      strncpy(deadline.date, token, sizeof(deadline.date) - 1);
+    } else {
+      fprintf(stderr, "Missing date in line: %s\n", line);
+      continue;
+    }
+
+    token = strtok(NULL, "|");
+    if (token) {
+      strncpy(deadline.subject, token, sizeof(deadline.subject) - 1);
+    } else {
+      fprintf(stderr, "Missing subject in line: %s\n", line);
+      continue;
+    }
+
+    Deadline *newDeadlines = realloc(deadlines, (*size + 1) * sizeof(Deadline));
+    if (!newDeadlines) {
+      perror("Failed to allocate memory");
+      free(deadlines);
+      fclose(file);
+      return NULL;
+    }
+    deadlines = newDeadlines;
+    deadlines[*size] = deadline;
+    (*size)++;
+  }
+
+  fclose(file);
+  return deadlines;
+}
