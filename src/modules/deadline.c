@@ -1,4 +1,5 @@
 #include "../../include/modules.h"
+#include <ctype.h>
 #include <pwd.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -6,26 +7,27 @@
 #include <time.h>
 #include <unistd.h>
 
-int deadlineCount = 0;
+int deadlineCount;
 
-void serializeDeadlines(const char *filename);
-Day *deserializeDeadlines(const char *filename, size_t *size);
-
+Deadline *deserializeDeadlines(const char *filename, size_t *size);
 char *generateDeadlinesString(struct passwd *pw);
 
 void addDeadline();
 void removeDeadline();
 
+void calculateRemaining(FILE *memstream, int month, int day,
+                        struct tm *current_date);
+
 int deadlineMain() {
   char *display;
-  // int op;
+  int op;
   uid_t uid = getuid();
   pw = getpwuid(uid);
 
-  // size_t size;
-  // tasks = deserializeTasks("~/.config/ToDoTerm/tasks.dat", &size);
+  size_t size;
+  deadline = deserializeDeadlines("~/.config/ToDoTerm/deadline.dat", &size);
   if (deadline != NULL) {
-    // taskCount = size;
+    deadlineCount = size;
   } else {
     deadline = calloc(deadlineCount + 1, sizeof(Deadline));
     if (deadline == NULL) {
@@ -33,12 +35,30 @@ int deadlineMain() {
       return 1;
     }
   }
-  display = generateDeadlinesString(pw);
-  updateDisplay(display);
-  addDeadline();
-  addDeadline();
-  addDeadline();
-  removeDeadline();
+
+  do {
+    display = generateDeadlinesString(pw);
+    updateDisplay(display);
+    op = getchar();
+    while (getchar() != '\n')
+      ;
+    switch (toupper(op)) {
+    case 'A':
+      addDeadline();
+      break;
+    case 'R':
+      removeDeadline();
+      break;
+    case 'E':
+      printf(CLEAR_LINE);
+      printf("Exiting...\n");
+      serialize("~/.config/ToDoTerm/deadline.dat");
+      return 0;
+    default:
+      strcpy(msg, "Invalid option. Please try again.");
+      updateDisplay(display);
+    }
+  } while (op != 'E');
   return 0;
 }
 
@@ -46,6 +66,11 @@ char *generateDeadlinesString(struct passwd *pw) {
   char *result = NULL;
   size_t size = 0;
   FILE *memstream = open_memstream(&result, &size);
+  int month, day;
+  time_t now;
+  struct tm *current_date;
+  time(&now);
+  current_date = localtime(&now);
 
   fprintf(
       memstream,
@@ -58,6 +83,21 @@ char *generateDeadlinesString(struct passwd *pw) {
       "└───────────────────────────────────────────────────────────────┘ \n");
   fprintf(memstream, "\n\tHey, ");
   fprintf(memstream, "%s%s!%s\n\n", PURPLE, pw->pw_name, RESET);
+  for (int i = 0; i < deadlineCount; i++) {
+    fprintf(memstream, "\t  %s ~ ", deadline[i].name);
+    if (sscanf(deadline[i].date, "%d/%d", &month, &day) != 2) {
+      printf("Invalid date format\n");
+    }
+    if (month == current_date->tm_mon + 1 && day == current_date->tm_mday) {
+      fprintf(memstream, "Deadline is today\n");
+    } else if (month > current_date->tm_mon + 1 ||
+               (month == current_date->tm_mon + 1 &&
+                day > current_date->tm_mday)) {
+      calculateRemaining(memstream, month, day, current_date);
+    } else {
+      fprintf(memstream, "Deadline has passed\n");
+    }
+  }
   fprintf(memstream, "\n┌──────────────────────────────────────────────────────"
                      "──────────────┐ \n");
   fprintf(
@@ -74,12 +114,6 @@ void addDeadline() {
   char name[256];
   char date[7];
   char subject[25];
-  //  int month, day;
-  //  time_t now;
-  //  struct tm *current_date;
-  //  time(&now);
-  //  current_date = localtime(&now);
-
   printf(CLEAR_LINE);
 
   printf("Insert the name of the deadline\n> ");
@@ -90,20 +124,6 @@ void addDeadline() {
       "Insert the date of the deadline in this format (mm/dd) eg: 08/23\n> ");
   fgets(date, 7, stdin);
   date[strlen(date) - 1] = 0;
-
-  //  if (sscanf(date, "%d/%d", &month, &day) != 2) {
-  //    printf("Invalid date format\n");
-  //  }
-  //
-  //  if (month == current_date->tm_mon + 1 && day == current_date->tm_mday) {
-  //    printf("Deadline is today\n");
-  //  } else if (month > current_date->tm_mon + 1 ||
-  //             (month == current_date->tm_mon + 1 &&
-  //              day > current_date->tm_mday)) {
-  //    printf("Deadline is in the future\n");
-  //  } else {
-  //    printf("Deadline has passed\n");
-  //  }
 
   printf("Insert the subject of the deadline (optional)\n> ");
   fgets(subject, 25, stdin);
@@ -131,4 +151,20 @@ void removeDeadline() {
       deadlineCount--;
     }
   }
+}
+
+void calculateRemaining(FILE *memstream, int month, int day,
+                        struct tm *current_date) {
+  int monthDiff = month - (current_date->tm_mon + 1);
+  int dayDiff = day - current_date->tm_mday;
+
+  if (dayDiff < 0) {
+    monthDiff--;
+    dayDiff = abs(dayDiff);
+  }
+
+  if (monthDiff > 0) {
+    fprintf(memstream, "%d month%s and ", monthDiff, monthDiff > 1 ? "s" : "");
+  }
+  fprintf(memstream, "%d day%s left\n", dayDiff, dayDiff != 1 ? "s" : "");
 }
