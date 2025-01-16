@@ -14,10 +14,10 @@ char *generateDeadlinesString(struct passwd *pw);
 
 void addDeadline();
 void removeDeadline();
+void insertionSort();
 
 void calculateRemaining(FILE *memstream, int month, int day,
                         struct tm *current_date);
-
 int deadlineMain() {
   char *display;
   int op;
@@ -45,9 +45,11 @@ int deadlineMain() {
     switch (toupper(op)) {
     case 'A':
       addDeadline();
+      insertionSort();
       break;
     case 'R':
       removeDeadline();
+      insertionSort();
       break;
     case 'E':
       printf(CLEAR_LINE);
@@ -153,18 +155,52 @@ void removeDeadline() {
   }
 }
 
-void calculateRemaining(FILE *memstream, int month, int day,
+void calculateRemaining(FILE *memstream, int target_month, int target_day,
                         struct tm *current_date) {
-  int monthDiff = month - (current_date->tm_mon + 1);
-  int dayDiff = day - current_date->tm_mday;
+  const int daysInMonth[] = {31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31};
+  int curr_month = current_date->tm_mon + 1;
+  int curr_day = current_date->tm_mday;
+  int monthDiff = target_month - curr_month;
+  int dayDiff = target_day - curr_day;
 
   if (dayDiff < 0) {
     monthDiff--;
-    dayDiff = abs(dayDiff);
+    if (monthDiff < 0)
+      monthDiff += 12;
+    dayDiff += daysInMonth[curr_month - 1];
   }
 
   if (monthDiff > 0) {
     fprintf(memstream, "%d month%s and ", monthDiff, monthDiff > 1 ? "s" : "");
   }
   fprintf(memstream, "%d day%s left\n", dayDiff, dayDiff != 1 ? "s" : "");
+}
+
+// insertionSort
+int dateToValue(char *date) {
+  const int daysInMonth[] = {31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31};
+  int month, day;
+
+  if (sscanf(date, "%d/%d", &month, &day) != 2)
+    return -1;
+  int value = day;
+  for (int i = 0; i < month - 1; i++)
+    value += daysInMonth[i];
+  return value;
+}
+
+void insertionSort() {
+  int i, j;
+  Deadline key;
+
+  for (i = 1; i < deadlineCount; i++) {
+    key = deadline[i];
+    j = i - 1;
+
+    while (j >= 0 && dateToValue(deadline[j].date) > dateToValue(key.date)) {
+      deadline[j + 1] = deadline[j];
+      j = j - 1;
+    }
+    deadline[j + 1] = key;
+  }
 }
