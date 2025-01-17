@@ -1,6 +1,7 @@
 #include "../../include/modules.h"
 #include <ctype.h>
 #include <pwd.h>
+#include <regex.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -86,7 +87,7 @@ char *generateDeadlinesString(struct passwd *pw) {
   fprintf(memstream, "\n\tHey, ");
   fprintf(memstream, "%s%s!%s\n\n", PURPLE, pw->pw_name, RESET);
   for (int i = 0; i < deadlineCount; i++) {
-    fprintf(memstream, "\t  %s ~ ", deadline[i].name);
+    fprintf(memstream, "\t  %s <", deadline[i].name);
     if (sscanf(deadline[i].date, "%d/%d", &month, &day) != 2) {
       printf("Invalid date format\n");
     }
@@ -116,16 +117,29 @@ void addDeadline() {
   char name[256];
   char date[7];
   char subject[25];
+  regex_t regex;
+  int dateValidation;
+
   printf(CLEAR_LINE);
 
   printf("Insert the name of the deadline\n> ");
   fgets(name, 256, stdin);
   name[strlen(name) - 1] = 0;
 
-  printf(
-      "Insert the date of the deadline in this format (mm/dd) eg: 08/23\n> ");
-  fgets(date, 7, stdin);
-  date[strlen(date) - 1] = 0;
+  dateValidation = regcomp(&regex, "^(0[1-9]|1[0-2])/(0[1-9]|[12][0-9]|3[01])$",
+                           REG_EXTENDED);
+  do {
+    printf(
+        "Insert the date of the deadline in this format (mm/dd) eg: 08/23\n> ");
+    fgets(date, sizeof(date), stdin);
+    date[strcspn(date, "\n")] = 0;
+
+    dateValidation = regexec(&regex, date, 0, NULL, 0);
+    if (dateValidation == REG_NOMATCH) {
+      printf("Invalid date format. Please try again.\n");
+    }
+  } while (dateValidation == REG_NOMATCH);
+  regfree(&regex);
 
   printf("Insert the subject of the deadline (optional)\n> ");
   fgets(subject, 25, stdin);
@@ -171,9 +185,11 @@ void calculateRemaining(FILE *memstream, int target_month, int target_day,
   }
 
   if (monthDiff > 0) {
-    fprintf(memstream, "%d month%s and ", monthDiff, monthDiff > 1 ? "s" : "");
+    fprintf(memstream, "%s%d month%s and ", PURPLE, monthDiff,
+            monthDiff > 1 ? "s" : "");
   }
-  fprintf(memstream, "%d day%s left\n", dayDiff, dayDiff != 1 ? "s" : "");
+  fprintf(memstream, "%s%d day%s left%s>\n", PURPLE, dayDiff,
+          dayDiff != 1 ? "s" : "", RESET);
 }
 
 // insertionSort
