@@ -85,9 +85,14 @@ char *generateScheduleString(struct passwd *pw) {
   fprintf(memstream, "\n\tHey, ");
   fprintf(memstream, "%s%s!%s\n\n", PURPLE, pw->pw_name, RESET);
   for (int i = d; i < end; i++) {
-    fprintf(memstream, "\t  %s\n", schedule[i].dayName);
-    for (int j = 0; j < schedule[i].nSubjects; j++) {
-      fprintf(memstream, "\t    - %s\n", schedule[i].subjects[j]);
+    if (schedule[i].nSubjects == 0) {
+      fprintf(memstream, "\t  %s <%sDay off%s>\n", schedule[i].dayName, PURPLE,
+              RESET);
+    } else {
+      fprintf(memstream, "\t  %s\n", schedule[i].dayName);
+      for (int j = 0; j < schedule[i].nSubjects; j++) {
+        fprintf(memstream, "\t    - %s\n", schedule[i].subjects[j]);
+      }
     }
 
     if (i == NUM_DAYS - 1 && d != 0) {
