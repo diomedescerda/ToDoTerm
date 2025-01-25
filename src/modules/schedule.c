@@ -121,21 +121,21 @@ void addSubject() {
   fgets(input, 256, stdin);
   input[strlen(input) - 1] = 0;
 
-  int nDays = 0;
   int day;
   int n;
   for (int i = 0; i < strlen(input); i++) {
-    if (isdigit(input[i]) && (input[i] >= 0 && input[i] <= 6)) {
+    if (isdigit(input[i])) {
       day = input[i] - '0';
-      n = schedule[day].nSubjects;
-      schedule[day].subjects[n] =
-          (char *)malloc((strlen(name) + 1) * sizeof(char));
-      strcpy(schedule[day].subjects[n], name);
-      schedule[day].nSubjects++;
-      nDays++;
-    } else {
-      strcpy(msg, "Number out of range");
-      return;
+      if (day >= 0 && day <= 6) {
+        n = schedule[day].nSubjects;
+        schedule[day].subjects[n] =
+            (char *)malloc((strlen(name) + 1) * sizeof(char));
+        strcpy(schedule[day].subjects[n], name);
+        schedule[day].nSubjects++;
+      } else {
+        strcpy(msg, "Number out of range");
+        return;
+      }
     }
   }
   strcpy(msg, "It has been added");
