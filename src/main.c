@@ -93,6 +93,8 @@ int main(int argc, char *argv[]) {
       scheduleMain();
     } else if (strcmp(argv[1], "deadline") == 0) {
       deadlineMain();
+    } else if (strcmp(argv[1], "love") == 0) {
+      loveMain();
     } else {
       printf("0:%s 1:%s 2:%s\n", argv[0], argv[1], argv[2]);
     }

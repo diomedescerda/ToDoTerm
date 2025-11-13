@@ -92,13 +92,13 @@ char *generateDeadlinesString(struct passwd *pw) {
       printf("Invalid date format\n");
     }
     if (month == current_date->tm_mon + 1 && day == current_date->tm_mday) {
-      fprintf(memstream, "Deadline is today\n");
+      fprintf(memstream, "%sIt is today%s>\n", YELLOW, RESET);
     } else if (month > current_date->tm_mon + 1 ||
                (month == current_date->tm_mon + 1 &&
                 day > current_date->tm_mday)) {
       calculateRemaining(memstream, month, day, current_date);
     } else {
-      fprintf(memstream, "Deadline has passed\n");
+      fprintf(memstream, "%sIt has passed%s>\n", RED, RESET);
     }
   }
   fprintf(memstream, "\n┌──────────────────────────────────────────────────────"

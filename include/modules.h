@@ -73,4 +73,5 @@ Task *deserializeTasks(const char *filename, size_t *size);
 
 int scheduleMain();
 int deadlineMain();
+int loveMain();
 #endif
